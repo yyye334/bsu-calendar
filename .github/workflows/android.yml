@@ -18,6 +18,10 @@ jobs:
           java-version: 21
       - run: npm install
       - run: npx cap add android
+      - run: |
+          mkdir -p assets
+          python3 -c "from PIL import Image; im = Image.open('Gemini_Generated_Image_c3f4ebe6dd71cf50.jpeg').convert('RGBA'); im.save('assets/icon.png')"
+      - run: npx @capacitor/assets generate --android --iconBackgroundColor '#f5f4f0' --iconBackgroundColorDark '#111111'
       - run: npx cap copy android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
