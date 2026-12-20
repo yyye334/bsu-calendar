@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Calendar</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonts: Inter & Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F8F7F4',
+            ink: '#0A0A0A',
+            accentRed: '#dc2626',
+            accentYellow: '#eab308',
+            lineGray: '#E5E4E0',
+            muted: '#666666'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #ECEBE6;
+      color: #0A0A0A;
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark body {
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      background-color: #FFFFFF;
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid #0A0A0A;
+      border-right: 1px solid #0A0A0A;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    html.dark .app-shell {
+      background-color: #121214;
+      border-color: #3f3f46;
+    }
+    @media (min-width: 500px) {
+      .app-shell {
+        margin: 16px 0;
+        min-height: calc(100vh - 32px);
+        max-height: 920px;
+        border: 1.5px solid #0A0A0A;
+        box-shadow: 8px 8px 0px #0A0A0A;
+        overflow: hidden;
+      }
+      html.dark .app-shell {
+        border-color: #f4f4f5;
+        box-shadow: 8px 8px 0px #dc2626;
+      }
+    }
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 96px;
+    }
+    .scroll-area::-webkit-scrollbar {
+      width: 4px;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: #d4d4d8;
+    }
+    .modal-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .modal-sheet {
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .hidden-modal {
+      pointer-events: none;
+      opacity: 0;
+    }
+    .hidden-modal .modal-sheet {
+      transform: translateY(100%);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Decorative Suprematist Top Accent Strip -->
+    <div class="relative h-2 w-full bg-white dark:bg-zinc-900 border-b border-ink dark:border-zinc-700 overflow-hidden flex items-center shrink-0">
+      <div class="h-full w-16 bg-accentRed"></div>
+      <div class="h-full w-10 bg-ink dark:bg-zinc-100"></div>
+      <div class="h-full w-20 bg-accentYellow"></div>
+      <div class="h-full flex-1 bg-transparent"></div>
+      <div class="h-full w-6 bg-ink dark:bg-zinc-100"></div>
+    </div>
+
+    <!-- TOP HEADER -->
+    <header class="px-5 pt-4 pb-3 bg-white dark:bg-[#121214] border-b border-ink dark:border-zinc-700 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <!-- Geometric Logo Motif -->
+        <div class="relative w-8 h-8 flex items-center justify-center shrink-0" aria-hidden="true">
+          <div class="absolute w-6 h-6 border-[1.5px] border-ink dark:border-zinc-100"></div>
+          <div class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-accentRed"></div>
+          <div class="absolute bottom-0.5 left-0.5 w-2.5 h-2.5 rounded-full bg-accentYellow"></div>
+          <div class="absolute w-1.5 h-1.5 rounded-full bg-ink dark:bg-zinc-100"></div>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-xl leading-none tracking-tight text-ink dark:text-zinc-50">
+            Calendar
+          </h1>
+          <p id="header-month-label" class="text-[11px] uppercase tracking-widest text-muted dark:text-zinc-400 font-medium mt-1">
+            Декабрь 2026
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Month Calendar Button -->
+        <button id="btn-open-month" title="Сетка месяца" class="px-2.5 py-1.5 border border-ink dark:border-zinc-300 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 active:translate-y-px transition flex items-center gap-1.5 text-xs font-semibold text-ink dark:text-zinc-100">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Месяц</span>
+        </button>
+
+        <!-- Settings / Theme / Backup Button -->
+        <button id="btn-open-settings" title="Настройки" class="p-1.5 border border-lineGray dark:border-zinc-700 hover:border-ink dark:hover:border-zinc-300 bg-white dark:bg-zinc-900 transition">
+          <svg class="w-4 h-4 text-ink dark:text-zinc-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- WEEK STRIP -->
+    <section class="bg-paper dark:bg-zinc-900 border-b border-ink dark:border-zinc-700 px-2 py-2.5 shrink-0">
+      <div class="flex items-center gap-1">
+        <button id="btn-prev-week" class="w-7 h-12 flex items-center justify-center text-ink dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-800 border border-transparent hover:border-lineGray dark:hover:border-zinc-600 transition font-display text-lg" aria-label="Предыдущая неделя">‹</button>
+        <div id="week-strip" class="grid grid-cols-7 gap-1 flex-1"></div>
+        <button id="btn-next-week" class="w-7 h-12 flex items-center justify-center text-ink dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-800 border border-transparent hover:border-lineGray dark:hover:border-zinc-600 transition font-display text-lg" aria-label="Следующая неделя">›</button>
+      </div>
+    </section>
+
+    <!-- SECTION TABS (Сегодня / Пары / Личное) -->
+    <nav class="grid grid-cols-3 border-b border-ink dark:border-zinc-700 bg-white dark:bg-[#121214] shrink-0">
+      <button data-tab="today" class="tab-btn py-2.5 text-xs font-semibold uppercase tracking-wider border-r border-lineGray dark:border-zinc-700 transition flex items-center justify-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-ink dark:bg-zinc-100 inline-block"></span>
+        <span>Сегодня</span>
+      </button>
+      <button data-tab="classes" class="tab-btn py-2.5 text-xs font-semibold uppercase tracking-wider border-r border-lineGray dark:border-zinc-700 transition flex items-center justify-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-accentYellow inline-block"></span>
+        <span>Пары</span>
+      </button>
+      <button data-tab="personal" class="tab-btn py-2.5 text-xs font-semibold uppercase tracking-wider transition flex items-center justify-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-accentRed inline-block"></span>
+        <span>Личное</span>
+      </button>
+    </nav>
+
+    <!-- MAIN SCROLLABLE CONTENT -->
+    <main class="scroll-area px-4 py-4 bg-white dark:bg-[#121214]">
+      <!-- Selected day banner -->
+      <div class="flex items-end justify-between mb-4 pb-2 border-b border-lineGray dark:border-zinc-700">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="selected-day-weekday" class="text-[11px] uppercase tracking-widest text-muted dark:text-zinc-400 font-medium">Воскресенье</span>
+            <span id="selected-week-badge" class="text-[10px] font-bold uppercase px-1.5 py-0.5 border border-ink dark:border-zinc-500 bg-paper dark:bg-zinc-800 text-ink dark:text-zinc-100">1н</span>
+          </div>
+          <h2 id="selected-day-title" class="font-display font-bold text-xl text-ink dark:text-zinc-50 leading-none mt-1">20 декабря</h2>
+        </div>
+        <button id="btn-jump-today" class="text-[11px] uppercase tracking-wider font-semibold text-accentRed hover:underline hidden">
+          К сегодняшнему
+        </button>
+      </div>
+
+      <!-- Dynamic feed container -->
+      <div id="content-feed" class="space-y-4"></div>
+    </main>
+
+    <!-- FLOATING ACTION BUTTON (+) -->
+    <button id="btn-fab" aria-label="Добавить" class="fixed sm:absolute bottom-5 right-5 w-14 h-14 bg-ink dark:bg-zinc-100 text-white dark:text-ink border-[1.5px] border-ink dark:border-zinc-100 shadow-[4px_4px_0px_#eab308] hover:translate-y-[-2px] active:translate-y-0 transition flex items-center justify-center z-30">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-accentRed border border-ink dark:border-zinc-900"></span>
+    </button>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed sm:absolute bottom-24 left-1/2 -translate-x-1/2 bg-ink dark:bg-zinc-100 text-white dark:text-ink text-xs font-medium px-4 py-2 border border-ink dark:border-zinc-100 shadow-[3px_3px_0px_#dc2626] opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap">
+      Сохранено
+    </div>
+
+    <!-- ===================== MODALS ===================== -->
+
+    <!-- 1. MONTH GRID MODAL -->
+    <div id="modal-month" class="modal-backdrop hidden-modal fixed inset-0 sm:absolute bg-black/50 z-40 flex items-end sm:items-center justify-center">
+      <div class="modal-sheet bg-white dark:bg-[#121214] w-full sm:w-[92%] border-t-2 sm:border-2 border-ink dark:border-zinc-200 p-4 max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-ink dark:border-zinc-700">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-accentRed"></span>
+            <h3 class="font-display font-bold text-base uppercase tracking-wide text-ink dark:text-zinc-50">Сетка месяца</h3>
+          </div>
+          <button data-close="modal-month" class="p-1 text-sm font-bold text-ink dark:text-zinc-200">✕</button>
+        </div>
+
+        <div class="flex items-center justify-between mb-3">
+          <button id="btn-month-prev" class="px-3 py-1 border border-ink dark:border-zinc-400 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 text-sm font-display text-ink dark:text-zinc-100">‹</button>
+          <span id="month-modal-title" class="font-display font-bold text-base capitalize text-ink dark:text-zinc-50">Декабрь 2026</span>
+          <button id="btn-month-next" class="px-3 py-1 border border-ink dark:border-zinc-400 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 text-sm font-display text-ink dark:text-zinc-100">›</button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase text-muted dark:text-zinc-400 mb-1">
+          <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+        </div>
+        <div id="month-grid" class="grid grid-cols-7 gap-1"></div>
+
+        <div class="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-lineGray dark:border-zinc-700 text-[11px] text-muted dark:text-zinc-400">
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accentYellow"></span> Пары</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accentRed"></span> Дела / Дедлайны</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. QUICK CHOOSE ADD TYPE MODAL -->
+    <div id="modal-add-choice" class="modal-backdrop hidden-modal fixed inset-0 sm:absolute bg-black/50 z-40 flex items-end justify-center">
+      <div class="modal-sheet bg-white dark:bg-[#121214] w-full border-t-2 border-ink dark:border-zinc-200 p-5 space-y-3">
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-display font-bold text-sm uppercase tracking-wider text-ink dark:text-zinc-50">Что добавить?</span>
+          <button data-close="modal-add-choice" class="p-1 text-sm font-bold text-ink dark:text-zinc-200">✕</button>
+        </div>
+        <button id="btn-choice-personal" class="w-full p-3.5 border-[1.5px] border-ink dark:border-zinc-400 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 flex items-center justify-between text-left transition">
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-accentRed shrink-0"></span>
+            <div>
+              <div class="font-semibold text-sm text-ink dark:text-zinc-50">Личное событие / Дедлайн</div>
+              <div class="text-xs text-muted dark:text-zinc-400">На выбранный день, с заметкой и уведомлениями</div>
+            </div>
+          </div>
+          <span class="font-display text-lg text-ink dark:text-zinc-100">→</span>
+        </button>
+        <button id="btn-choice-class" class="w-full p-3.5 border-[1.5px] border-ink dark:border-zinc-400 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 flex items-center justify-between text-left transition">
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-accentYellow shrink-0"></span>
+            <div>
+              <div class="font-semibold text-sm text-ink dark:text-zinc-50">Пара в расписание</div>
+              <div class="text-xs text-muted dark:text-zinc-400">Время, предмет, аудитория, неделя (1н/2н) и пометка</div>
+            </div>
+          </div>
+          <span class="font-display text-lg text-ink dark:text-zinc-100">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. PERSONAL EVENT EDITOR MODAL -->
+    <div id="modal-personal" class="modal-backdrop hidden-modal fixed inset-0 sm:absolute bg-black/50 z-40 flex items-end sm:items-center justify-center">
+      <div class="modal-sheet bg-white dark:bg-[#121214] w-full sm:w-[95%] border-t-2 sm:border-2 border-ink dark:border-zinc-200 p-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-ink dark:border-zinc-700">
+          <h3 id="personal-modal-heading" class="font-display font-bold text-base uppercase tracking-wide flex items-center gap-2 text-ink dark:text-zinc-50">
+            <span class="w-2.5 h-2.5 rounded-full bg-accentRed"></span> Новое событие
+          </h3>
+          <button data-close="modal-personal" class="p-1 text-sm font-bold text-ink dark:text-zinc-200">✕</button>
+        </div>
+
+        <form id="form-personal" class="space-y-3.5">
+          <input type="hidden" id="p-id" />
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Название *</label>
+            <input type="text" id="p-title" required placeholder="Например: Сдать лабу по программированию" class="w-full px-3 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Дата *</label>
+              <input type="date" id="p-date" required class="w-full px-2.5 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Время (опц.)</label>
+              <input type="time" id="p-time" class="w-full px-2.5 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Deadline Tag Toggle -->
+          <div class="flex items-center justify-between p-2.5 border border-lineGray dark:border-zinc-700 bg-paper dark:bg-zinc-900">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-accentRed"></span>
+              <span class="text-xs font-semibold text-ink dark:text-zinc-100">Отметить как «Дедлайн»</span>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="p-deadline" class="sr-only peer" />
+              <div class="w-9 h-5 bg-white dark:bg-zinc-800 border border-ink dark:border-zinc-400 peer-checked:bg-accentRed transition-colors"></div>
+              <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-ink dark:bg-zinc-200 peer-checked:bg-white peer-checked:translate-x-4 transition-transform"></div>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Пометка</label>
+            <textarea id="p-note" rows="2" placeholder="Дополнительные детали..." class="w-full px-3 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none resize-none"></textarea>
+          </div>
+
+          <!-- Flexible Notifications Block -->
+          <div class="border-t border-lineGray dark:border-zinc-700 pt-3">
+            <label class="block text-[11px] uppercase tracking-wider font-semibold text-ink dark:text-zinc-100 mb-2">
+              Уведомления (можно несколько)
+            </label>
+            <div id="p-reminder-presets" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+            <div class="flex gap-1.5 mb-2">
+              <input type="datetime-local" id="p-custom-dt" class="flex-1 px-2 py-1.5 border border-lineGray dark:border-zinc-600 text-xs bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 focus:border-ink focus:outline-none" />
+              <button type="button" id="p-add-custom-dt" class="px-2.5 py-1.5 border border-ink dark:border-zinc-400 bg-paper dark:bg-zinc-800 hover:bg-ink hover:text-white dark:hover:bg-zinc-100 dark:hover:text-ink text-xs font-semibold text-ink dark:text-zinc-100 transition">
+                + Время
+              </button>
+            </div>
+            <div id="p-reminders-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-ink dark:border-zinc-700">
+            <button type="button" id="p-delete-btn" class="hidden px-3 py-2.5 border border-accentRed text-accentRed text-xs font-semibold uppercase tracking-wider hover:bg-accentRed hover:text-white transition">
+              Удалить
+            </button>
+            <button type="submit" class="flex-1 py-2.5 bg-ink dark:bg-zinc-100 text-white dark:text-ink text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition">
+              Сохранить
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 4. CLASS EDITOR MODAL -->
+    <div id="modal-class" class="modal-backdrop hidden-modal fixed inset-0 sm:absolute bg-black/50 z-40 flex items-end sm:items-center justify-center">
+      <div class="modal-sheet bg-white dark:bg-[#121214] w-full sm:w-[95%] border-t-2 sm:border-2 border-ink dark:border-zinc-200 p-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-ink dark:border-zinc-700">
+          <h3 id="class-modal-heading" class="font-display font-bold text-base uppercase tracking-wide flex items-center gap-2 text-ink dark:text-zinc-50">
+            <span class="w-2.5 h-2.5 rounded-full bg-accentYellow"></span> Пара в расписании
+          </h3>
+          <button data-close="modal-class" class="p-1 text-sm font-bold text-ink dark:text-zinc-200">✕</button>
+        </div>
+
+        <form id="form-class" class="space-y-3.5">
+          <input type="hidden" id="c-id" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">День недели *</label>
+              <select id="c-dow" class="w-full px-2.5 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none">
+                <option value="1">Понедельник</option>
+                <option value="2">Вторник</option>
+                <option value="3">Среда</option>
+                <option value="4">Четверг</option>
+                <option value="5">Пятница</option>
+                <option value="6">Суббота</option>
+                <option value="0">Воскресенье</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Неделя *</label>
+              <select id="c-week" class="w-full px-2.5 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none">
+                <option value="all">Каждую (1н и 2н)</option>
+                <option value="1">Только 1н</option>
+                <option value="2">Только 2н</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Начало *</label>
+              <input type="time" id="c-start" required class="w-full px-2.5 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Конец *</label>
+              <input type="time" id="c-end" required class="w-full px-2.5 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Название предмета *</label>
+            <input type="text" id="c-subject" required placeholder="Например: Математический анализ (лекц.)" class="w-full px-3 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Аудитория</label>
+            <input type="text" id="c-room" placeholder="Например: 332 или 220 физфак" class="w-full px-3 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider font-semibold text-muted dark:text-zinc-400 mb-1">Пометка к паре</label>
+            <textarea id="c-note" rows="2" placeholder="Например: принести тетрадь, дорешать №5..." class="w-full px-3 py-2 border border-ink dark:border-zinc-500 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 text-sm focus:outline-none resize-none"></textarea>
+          </div>
+
+          <!-- Flexible Notifications Block -->
+          <div class="border-t border-lineGray dark:border-zinc-700 pt-3">
+            <label class="block text-[11px] uppercase tracking-wider font-semibold text-ink dark:text-zinc-100 mb-2">
+              Уведомления (можно несколько)
+            </label>
+            <div id="c-reminder-presets" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+            <div class="flex gap-1.5 mb-2">
+              <input type="datetime-local" id="c-custom-dt" class="flex-1 px-2 py-1.5 border border-lineGray dark:border-zinc-600 text-xs bg-white dark:bg-zinc-900 text-ink dark:text-zinc-100 focus:border-ink focus:outline-none" />
+              <button type="button" id="c-add-custom-dt" class="px-2.5 py-1.5 border border-ink dark:border-zinc-400 bg-paper dark:bg-zinc-800 hover:bg-ink hover:text-white dark:hover:bg-zinc-100 dark:hover:text-ink text-xs font-semibold text-ink dark:text-zinc-100 transition">
+                + Время
+              </button>
+            </div>
+            <div id="c-reminders-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-ink dark:border-zinc-700">
+            <button type="button" id="c-delete-btn" class="hidden px-3 py-2.5 border border-accentRed text-accentRed text-xs font-semibold uppercase tracking-wider hover:bg-accentRed hover:text-white transition">
+              Удалить
+            </button>
+            <button type="submit" class="flex-1 py-2.5 bg-ink dark:bg-zinc-100 text-white dark:text-ink text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition">
+              Сохранить
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 5. SETTINGS / THEME / BACKUP MODAL -->
+    <div id="modal-settings" class="modal-backdrop hidden-modal fixed inset-0 sm:absolute bg-black/50 z-40 flex items-end sm:items-center justify-center">
+      <div class="modal-sheet bg-white dark:bg-[#121214] w-full sm:w-[92%] border-t-2 sm:border-2 border-ink dark:border-zinc-200 p-4">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-ink dark:border-zinc-700">
+          <h3 class="font-display font-bold text-base uppercase tracking-wide text-ink dark:text-zinc-50">Настройки</h3>
+          <button data-close="modal-settings" class="p-1 text-sm font-bold text-ink dark:text-zinc-200">✕</button>
+        </div>
+
+        <!-- Dark Theme Toggle -->
+        <div class="flex items-center justify-between p-3 mb-4 border border-ink dark:border-zinc-600 bg-paper dark:bg-zinc-900">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-ink dark:text-zinc-100">Тёмная тема</div>
+            <div class="text-[11px] text-muted dark:text-zinc-400">Сохраняется автоматически</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="toggle-dark-theme" class="sr-only peer" />
+            <div class="w-10 h-5 bg-white dark:bg-zinc-700 border border-ink dark:border-zinc-300 peer-checked:bg-ink dark:peer-checked:bg-accentYellow transition-colors"></div>
+            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-ink dark:bg-zinc-100 peer-checked:bg-white dark:peer-checked:bg-ink peer-checked:translate-x-5 transition-transform"></div>
+          </label>
+        </div>
+
+        <p class="text-xs text-muted dark:text-zinc-400 mb-3 leading-relaxed">
+          Данные хранятся локально в браузере. Используй JSON, чтобы сохранить резервную копию расписания и событий.
+        </p>
+
+        <div class="space-y-2.5">
+          <button id="btn-export-json" class="w-full py-2.5 border-[1.5px] border-ink dark:border-zinc-300 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 text-ink dark:text-zinc-100 transition">
+            <span>↓ Экспортировать JSON</span>
+          </button>
+          <label class="w-full py-2.5 border-[1.5px] border-ink dark:border-zinc-100 bg-ink dark:bg-zinc-100 text-white dark:text-ink hover:opacity-90 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition">
+            <span>↑ Импортировать JSON</span>
+            <input type="file" id="input-import-json" accept="application/json" class="hidden" />
+          </label>
+          <button id="btn-reset-demo" class="w-full py-2 border border-lineGray dark:border-zinc-700 text-muted dark:text-zinc-400 hover:text-accentRed hover:border-accentRed text-[11px] font-semibold uppercase tracking-wider transition mt-2">
+            Сбросить на исходное расписание
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************
+     * Calendar — Minimalist Mobile-First Planner (RU)
+     * Exact 1н / 2н schedule for subgroup "а"
+     * Dec 14, 2026 = 2н | Dec 21, 2026 = 1н | Dec 28, 2026 = 2н
+     *************************************************************/
+
+    const STORAGE_KEY = 'minimal_calendar_bsu_a_v2';
+    const THEME_KEY = 'minimal_calendar_theme';
+
+    const PRESETS = [
+      { id: '10m', label: 'За 10 мин' },
+      { id: '30m', label: 'За 30 мин' },
+      { id: '1h', label: 'За 1 час' },
+      { id: '1d', label: 'За 1 день' },
+      { id: '21prev', label: 'В 21:00 накануне' }
+    ];
+
+    const MONTH_NAMES = [
+      'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+      'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+    const MONTH_GENITIVE = [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+    ];
+    const WEEKDAY_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    const WEEKDAY_FULL = [
+      'Воскресенье', 'Понедельник', 'Вторник', 'Среда',
+      'Четверг', 'Пятница', 'Суббота'
+    ];
+
+    function toISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseISO(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getMonday(date) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    /**
+     * Exact academic week alternation:
+     * Anchor: Monday 2026-12-21 is 1н (odd week)
+     * 2026-12-14 is 2н, 2026-12-28 is 2н
+     * Returns 1 or 2
+     */
+    function getWeekParity(date) {
+      const anchor = new Date(2026, 11, 21); // Mon Dec 21, 2026 -> 1н
+      const targetMon = getMonday(date);
+      const diffMs = targetMon.getTime() - anchor.getTime();
+      const diffWeeks = Math.round(diffMs / (7 * 24 * 60 * 60 * 1000));
+      return Math.abs(diffWeeks % 2) === 0 ? 1 : 2;
+    }
+
+    function formatCustomDT(val) {
+      if (!val) return '';
+      const [datePart, timePart] = val.split('T');
+      const [y, m, d] = datePart.split('-');
+      return `${d}.${m} в ${timePart}`;
+    }
+
+    function genId() {
+      return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    }
+
+    // Exact university schedule for subgroup "а" ONLY
+    function getDefaultData() {
+      return {
+        classes: [
+          // Monday (1)
+          { id: 'm1', dow: 1, week: 'all', start: '08:15', end: '09:35', subject: 'Математический анализ (лекц.)', room: '332', note: '', reminders: [] },
+          { id: 'm2a', dow: 1, week: '1', start: '09:45', end: '11:05', subject: 'Физика (лаб.)', room: '347', note: '', reminders: ['За 30 мин'] },
+          { id: 'm2b', dow: 1, week: '2', start: '09:45', end: '11:05', subject: 'Информационные технологии (лаб.)', room: '145', note: '', reminders: ['За 30 мин'] },
+          { id: 'm3', dow: 1, week: 'all', start: '11:15', end: '12:35', subject: 'Математический анализ (практ.)', room: '253', note: '', reminders: [] },
+          { id: 'm4a', dow: 1, week: '1', start: '14:30', end: '15:50', subject: 'Физика (лекц.)', room: '220 физфак', note: '', reminders: [] },
+          { id: 'm4b', dow: 1, week: '2', start: '14:30', end: '15:50', subject: 'Информационные технологии (лекц.)', room: '220 физфак', note: '', reminders: [] },
+
+          // Tuesday (2)
+          { id: 't1', dow: 2, week: 'all', start: '09:45', end: '11:05', subject: 'Аналитическая геометрия (практ.)', room: '349', note: '', reminders: [] },
+          { id: 't2', dow: 2, week: 'all', start: '11:15', end: '12:35', subject: 'Математический анализ (практ.)', room: '301 физфак', note: '', reminders: [] },
+          { id: 't3', dow: 2, week: 'all', start: '13:20', end: '14:40', subject: 'Физическая культура', room: '', note: '', reminders: [] },
+
+          // Wednesday (3)
+          { id: 'w1', dow: 3, week: 'all', start: '08:15', end: '09:35', subject: 'Методы программирования (лекц.)', room: '701 Химфак', note: '', reminders: [] },
+          { id: 'w2', dow: 3, week: 'all', start: '09:45', end: '11:05', subject: 'Математический анализ (лекц.)', room: '332', note: '', reminders: [] },
+          { id: 'w3', dow: 3, week: 'all', start: '11:15', end: '12:35', subject: 'Основы педагогики и психологии (лекц.)', room: '701 Химфак', note: '', reminders: [] },
+          { id: 'w4', dow: 3, week: 'all', start: '13:00', end: '14:20', subject: 'Основы педагогики и психологии (сем.)', room: '344', note: '', reminders: [] },
+
+          // Thursday (4)
+          { id: 'th1', dow: 4, week: 'all', start: '08:15', end: '09:35', subject: 'Аналитическая геометрия (лекц.)', room: '346', note: '', reminders: [] },
+          { id: 'th2', dow: 4, week: 'all', start: '09:45', end: '11:05', subject: 'Алгебра (лекц.)', room: '340', note: '', reminders: [] },
+          { id: 'th3', dow: 4, week: 'all', start: '11:15', end: '12:35', subject: 'Методы программирования (лаб.)', room: '38', note: '', reminders: ['За 10 мин'] },
+          { id: 'th4', dow: 4, week: 'all', start: '13:00', end: '14:20', subject: 'Алгебра (практ.)', room: '340', note: '', reminders: [] },
+          { id: 'th5', dow: 4, week: 'all', start: '14:30', end: '15:50', subject: 'Английский язык', room: '353', note: '', reminders: [] },
+
+          // Friday (5)
+          { id: 'f1', dow: 5, week: 'all', start: '09:30', end: '10:50', subject: 'Физическая культура', room: '', note: '', reminders: [] },
+          { id: 'f2', dow: 5, week: 'all', start: '11:15', end: '12:35', subject: 'Аналитическая геометрия (лекц.)', room: '338', note: '', reminders: [] },
+          { id: 'f3', dow: 5, week: 'all', start: '13:00', end: '14:20', subject: 'Алгебра (практ.)', room: '341', note: '', reminders: [] },
+          { id: 'f4', dow: 5, week: 'all', start: '14:30', end: '15:50', subject: 'Английский язык', room: '348', note: '', reminders: [] },
+          { id: 'f5', dow: 5, week: 'all', start: '16:00', end: '17:20', subject: 'Кураторский/информационный час', room: '353', note: '', reminders: [] },
+
+          // Saturday (6)
+          { id: 's1', dow: 6, week: '2', start: '08:15', end: '09:35', subject: 'История белорусской государственности (сем.)', room: '353', note: '', reminders: [] },
+          { id: 's2', dow: 6, week: 'all', start: '09:45', end: '11:05', subject: 'История белорусской государственности (лекц.)', room: 'акт. зал, ул. Карла Маркса 31', note: '', reminders: [] }
+        ],
+        personal: []
+      };
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.classes) && Array.isArray(parsed.personal)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Storage load error:', e);
+      }
+      const def = getDefaultData();
+      saveData(def);
+      return def;
+    }
+
+    function saveData(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('Storage save error:', e);
+      }
+    }
+
+    function getClassesForDate(date) {
+      const dow = date.getDay();
+      const parity = String(getWeekParity(date)); // '1' or '2'
+      return state.data.classes
+        .filter(c => c.dow === dow && (c.week === 'all' || !c.week || c.week === parity))
+        .sort((a, b) => a.start.localeCompare(b.start));
+    }
+
+    // Theme handling
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      const toggle = document.getElementById('toggle-dark-theme');
+      if (toggle) toggle.checked = isDark;
+      try {
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    function loadTheme() {
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        applyTheme(saved === 'dark');
+      } catch (e) {
+        applyTheme(false);
+      }
+    }
+
+    // App State
+    let state = {
+      data: loadData(),
+      selectedDate: new Date(),
+      weekStart: getMonday(new Date()),
+      monthCursor: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+      activeTab: 'today',
+      draftPersonalReminders: [],
+      draftClassReminders: []
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function renderWeekStrip() {
+      const strip = document.getElementById('week-strip');
+      strip.innerHTML = '';
+      const todayISO = toISO(new Date());
+      const selISO = toISO(state.selectedDate);
+
+      const midWeek = new Date(state.weekStart);
+      midWeek.setDate(midWeek.getDate() + 3);
+      document.getElementById('header-month-label').textContent =
+        `${MONTH_NAMES[midWeek.getMonth()]} ${midWeek.getFullYear()}`;
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(state.weekStart);
+        d.setDate(d.getDate() + i);
+        const iso = toISO(d);
+        const dow = d.getDay();
+        const isSelected = iso === selISO;
+        const isToday = iso === todayISO;
+
+        const hasClasses = getClassesForDate(d).length > 0;
+        const hasPersonal = state.data.personal.some(p => p.date === iso);
+        const hasDeadline = state.data.personal.some(p => p.date === iso && p.isDeadline);
+
+        const btn = document.createElement('button');
+        btn.className = `flex flex-col items-center justify-center py-2 border transition ${
+          isSelected
+            ? 'bg-ink dark:bg-zinc-100 text-white dark:text-ink border-ink dark:border-zinc-100 shadow-[2px_2px_0px_#eab308]'
+            : isToday
+              ? 'bg-white dark:bg-zinc-800 text-ink dark:text-zinc-100 border-ink dark:border-zinc-300'
+              : 'bg-white/80 dark:bg-zinc-900/80 text-ink dark:text-zinc-200 border-lineGray dark:border-zinc-700 hover:border-ink dark:hover:border-zinc-400'
+        }`;
+
+        btn.innerHTML = `
+          <span class="text-[10px] uppercase font-medium ${isSelected ? 'opacity-80' : 'text-muted dark:text-zinc-400'}">${WEEKDAY_SHORT[dow]}</span>
+          <span class="font-display font-bold text-sm leading-tight mt-0.5">${d.getDate()}</span>
+          <div class="flex items-center gap-0.5 mt-1 h-1.5">
+            ${hasClasses ? `<span class="w-1.5 h-1.5 rounded-full bg-accentYellow"></span>` : ''}
+            ${hasPersonal ? `<span class="w-1.5 h-1.5 rounded-full ${hasDeadline ? 'bg-accentRed' : (isSelected ? 'bg-white dark:bg-ink' : 'bg-ink dark:bg-zinc-100')}"></span>` : ''}
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedDate = d;
+          renderAll();
+        });
+        strip.appendChild(btn);
+      }
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const tab = btn.dataset.tab;
+        if (tab === state.activeTab) {
+          btn.classList.add('bg-ink', 'text-white', 'dark:bg-zinc-100', 'dark:text-ink');
+          btn.classList.remove('bg-white', 'text-ink', 'dark:bg-[#121214]', 'dark:text-zinc-200');
+        } else {
+          btn.classList.remove('bg-ink', 'text-white', 'dark:bg-zinc-100', 'dark:text-ink');
+          btn.classList.add('bg-white', 'text-ink', 'dark:bg-[#121214]', 'dark:text-zinc-200');
+        }
+      });
+    }
+
+    function createPersonalCard(item) {
+      const card = document.createElement('div');
+      card.className = `p-3.5 border-[1.5px] ${
+        item.isDeadline
+          ? 'border-ink dark:border-zinc-200 bg-white dark:bg-zinc-900 shadow-[3px_3px_0px_#dc2626]'
+          : 'border-lineGray dark:border-zinc-700 bg-paper dark:bg-zinc-900'
+      } cursor-pointer hover:border-ink dark:hover:border-zinc-400 transition`;
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex-1">
+            <div class="flex items-center flex-wrap gap-2 mb-1">
+              ${item.time ? `<span class="font-display font-bold text-xs text-ink dark:text-zinc-100">${esc(item.time)}</span>` : ''}
+              ${item.isDeadline
+                ? `<span class="px-1.5 py-0.5 bg-accentRed text-white text-[10px] font-bold uppercase tracking-wider">Дедлайн</span>`
+                : `<span class="text-[10px] font-semibold uppercase tracking-wider text-muted dark:text-zinc-400">Личное</span>`
+              }
+            </div>
+            <h4 class="font-semibold text-sm text-ink dark:text-zinc-50 leading-snug">${esc(item.title)}</h4>
+            ${item.note ? `<p class="text-xs text-muted dark:text-zinc-400 mt-1.5 leading-relaxed">${esc(item.note)}</p>` : ''}
+          </div>
+          <span class="text-muted dark:text-zinc-400 text-xs">✎</span>
+        </div>
+        ${item.reminders && item.reminders.length ? `
+          <div class="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-lineGray/80 dark:border-zinc-700">
+            ${item.reminders.map(r => `
+              <span class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 border border-ink/20 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-ink dark:text-zinc-200 font-medium">
+                <span class="w-1 h-1 rounded-full bg-accentRed"></span>${esc(r)}
+              </span>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+      card.addEventListener('click', () => openPersonalModal(item));
+      return card;
+    }
+
+    function createClassCard(cls) {
+      const card = document.createElement('div');
+      card.className = 'p-3.5 border-[1.5px] border-ink dark:border-zinc-600 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 cursor-pointer transition relative overflow-hidden';
+      card.innerHTML = `
+        <div class="absolute left-0 top-0 bottom-0 w-1 bg-accentYellow"></div>
+        <div class="pl-2">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-display font-bold text-xs tracking-wide text-ink dark:text-zinc-100">${esc(cls.start)} – ${esc(cls.end)}</span>
+            <div class="flex items-center gap-1">
+              ${cls.week && cls.week !== 'all' ? `<span class="text-[10px] font-bold px-1.5 py-0.5 border border-ink/30 dark:border-zinc-500 text-ink dark:text-zinc-200">${cls.week}н</span>` : ''}
+              ${cls.room ? `<span class="text-[11px] font-semibold px-1.5 py-0.5 bg-paper dark:bg-zinc-800 border border-lineGray dark:border-zinc-600 text-ink dark:text-zinc-200">${esc(cls.room)}</span>` : ''}
+            </div>
+          </div>
+          <h4 class="font-semibold text-sm text-ink dark:text-zinc-50 leading-snug">${esc(cls.subject)}</h4>
+          ${cls.note ? `
+            <p class="text-xs text-muted dark:text-zinc-300 mt-1.5 pt-1.5 border-t border-lineGray dark:border-zinc-700 flex items-start gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-ink dark:bg-zinc-100 mt-1.5 shrink-0"></span>
+              <span>${esc(cls.note)}</span>
+            </p>
+          ` : `
+            <p class="text-[11px] text-muted/70 dark:text-zinc-500 mt-1.5 italic">+ Добавить пометку</p>
+          `}
+          ${cls.reminders && cls.reminders.length ? `
+            <div class="flex flex-wrap gap-1 mt-2">
+              ${cls.reminders.map(r => `
+                <span class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 border border-lineGray dark:border-zinc-600 bg-paper dark:bg-zinc-800 text-ink dark:text-zinc-200 font-medium">
+                  <span class="w-1 h-1 rounded-full bg-accentYellow"></span>${esc(r)}
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+      card.addEventListener('click', () => openClassModal(cls));
+      return card;
+    }
+
+    function renderFeed() {
+      const feed = document.getElementById('content-feed');
+      feed.innerHTML = '';
+
+      const selISO = toISO(state.selectedDate);
+      const todayISO = toISO(new Date());
+      const dow = state.selectedDate.getDay();
+      const parity = getWeekParity(state.selectedDate);
+
+      document.getElementById('selected-day-weekday').textContent = WEEKDAY_FULL[dow];
+      document.getElementById('selected-week-badge').textContent = `${parity}н`;
+      document.getElementById('selected-day-title').textContent =
+        `${state.selectedDate.getDate()} ${MONTH_GENITIVE[state.selectedDate.getMonth()]}`;
+      document.getElementById('btn-jump-today').classList.toggle('hidden', selISO === todayISO);
+
+      const dayClasses = getClassesForDate(state.selectedDate);
+      const dayPersonal = state.data.personal
+        .filter(p => p.date === selISO)
+        .sort((a, b) => (a.time || '23:59').localeCompare(b.time || '23:59'));
+
+      if (state.activeTab === 'today') {
+        if (dayPersonal.length > 0) {
+          const secP = document.createElement('div');
+          secP.innerHTML = `<div class="flex items-center gap-2 mb-2"><span class="w-2 h-2 rounded-full bg-accentRed"></span><h3 class="text-[11px] font-bold uppercase tracking-widest text-ink dark:text-zinc-100">Личное и дедлайны (${dayPersonal.length})</h3></div>`;
+          const listP = document.createElement('div');
+          listP.className = 'space-y-2.5';
+          dayPersonal.forEach(p => listP.appendChild(createPersonalCard(p)));
+          secP.appendChild(listP);
+          feed.appendChild(secP);
+        }
+
+        const secC = document.createElement('div');
+        secC.className = dayPersonal.length > 0 ? 'pt-3 border-t border-lineGray dark:border-zinc-700' : '';
+        secC.innerHTML = `<div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-accentYellow"></span><h3 class="text-[11px] font-bold uppercase tracking-widest text-ink dark:text-zinc-100">Пары (${dayClasses.length})</h3></div>
+          ${dayPersonal.length === 0 ? `<span class="text-[10px] text-muted dark:text-zinc-500 uppercase tracking-wider">Личных дел нет</span>` : ''}
+        </div>`;
+
+        if (dayClasses.length > 0) {
+          const listC = document.createElement('div');
+          listC.className = 'space-y-2.5';
+          dayClasses.forEach(c => listC.appendChild(createClassCard(c)));
+          secC.appendChild(listC);
+        } else {
+          const empty = document.createElement('div');
+          empty.className = 'p-5 border border-dashed border-lineGray dark:border-zinc-700 text-center text-xs text-muted dark:text-zinc-400 bg-paper/50 dark:bg-zinc-900/50';
+          empty.textContent = 'На этот день пар нет.';
+          secC.appendChild(empty);
+        }
+        feed.appendChild(secC);
+      } else if (state.activeTab === 'classes') {
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between mb-2';
+        header.innerHTML = `
+          <span class="text-[11px] uppercase tracking-widest text-muted dark:text-zinc-400 font-semibold">${WEEKDAY_FULL[dow]} · ${parity}н</span>
+          <button id="inline-add-class" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-1 border border-ink dark:border-zinc-400 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 text-ink dark:text-zinc-100 transition">+ Пара</button>
+        `;
+        feed.appendChild(header);
+        header.querySelector('#inline-add-class').addEventListener('click', () => openClassModal(null));
+
+        if (dayClasses.length > 0) {
+          const listC = document.createElement('div');
+          listC.className = 'space-y-2.5';
+          dayClasses.forEach(c => listC.appendChild(createClassCard(c)));
+          feed.appendChild(listC);
+        } else {
+          const empty = document.createElement('div');
+          empty.className = 'p-6 border border-dashed border-lineGray dark:border-zinc-700 text-center text-xs text-muted dark:text-zinc-400 bg-paper/50 dark:bg-zinc-900/50';
+          empty.textContent = 'В этот день пар нет.';
+          feed.appendChild(empty);
+        }
+      } else if (state.activeTab === 'personal') {
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between mb-2';
+        header.innerHTML = `
+          <span class="text-[11px] uppercase tracking-widest text-muted dark:text-zinc-400 font-semibold">События на день</span>
+          <button id="inline-add-personal" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-1 border border-ink dark:border-zinc-400 bg-white dark:bg-zinc-900 hover:bg-paper dark:hover:bg-zinc-800 text-ink dark:text-zinc-100 transition">+ Событие</button>
+        `;
+        feed.appendChild(header);
+        header.querySelector('#inline-add-personal').addEventListener('click', () => openPersonalModal(null));
+
+        if (dayPersonal.length > 0) {
+          const listP = document.createElement('div');
+          listP.className = 'space-y-2.5';
+          dayPersonal.forEach(p => listP.appendChild(createPersonalCard(p)));
+          feed.appendChild(listP);
+        } else {
+          const empty = document.createElement('div');
+          empty.className = 'p-6 border border-dashed border-lineGray dark:border-zinc-700 text-center text-xs text-muted dark:text-zinc-400 bg-paper/50 dark:bg-zinc-900/50';
+          empty.textContent = 'На этот день личных событий нет.';
+          feed.appendChild(empty);
+        }
+      }
+    }
+
+    function renderAll() {
+      renderWeekStrip();
+      renderTabs();
+      renderFeed();
+    }
+
+    function renderReminderWidgets(prefix, draftArr) {
+      const presetBox = document.getElementById(`${prefix}-reminder-presets`);
+      const listBox = document.getElementById(`${prefix}-reminders-list`);
+      presetBox.innerHTML = '';
+      listBox.innerHTML = '';
+
+      PRESETS.forEach(preset => {
+        const active = draftArr.includes(preset.label);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2 py-1 text-[11px] font-medium border transition ${
+          active
+            ? 'bg-ink dark:bg-zinc-100 text-white dark:text-ink border-ink dark:border-zinc-100'
+            : 'bg-white dark:bg-zinc-900 text-ink dark:text-zinc-200 border-lineGray dark:border-zinc-600 hover:border-ink dark:hover:border-zinc-400'
+        }`;
+        btn.textContent = preset.label;
+        btn.addEventListener('click', () => {
+          const idx = draftArr.indexOf(preset.label);
+          if (idx >= 0) draftArr.splice(idx, 1);
+          else draftArr.push(preset.label);
+          renderReminderWidgets(prefix, draftArr);
+        });
+        presetBox.appendChild(btn);
+      });
+
+      draftArr.forEach((rem, idx) => {
+        const pill = document.createElement('span');
+        pill.className = 'inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium border border-ink dark:border-zinc-400 bg-paper dark:bg-zinc-800 text-ink dark:text-zinc-100';
+        pill.innerHTML = `<span>${esc(rem)}</span><button type="button" class="text-accentRed font-bold leading-none">×</button>`;
+        pill.querySelector('button').addEventListener('click', () => {
+          draftArr.splice(idx, 1);
+          renderReminderWidgets(prefix, draftArr);
+        });
+        listBox.appendChild(pill);
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden-modal');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden-modal');
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) bd.classList.add('hidden-modal');
+      });
+    });
+
+    function renderMonthGrid() {
+      const grid = document.getElementById('month-grid');
+      grid.innerHTML = '';
+      const year = state.monthCursor.getFullYear();
+      const month = state.monthCursor.getMonth();
+      document.getElementById('month-modal-title').textContent = `${MONTH_NAMES[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayISO = toISO(new Date());
+      const selISO = toISO(state.selectedDate);
+
+      for (let i = 0; i < startOffset; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(year, month, day);
+        const iso = toISO(d);
+        const isSel = iso === selISO;
+        const isToday = iso === todayISO;
+        const hasClasses = getClassesForDate(d).length > 0;
+        const hasPersonal = state.data.personal.some(p => p.date === iso);
+        const hasDeadline = state.data.personal.some(p => p.date === iso && p.isDeadline);
+
+        const cell = document.createElement('button');
+        cell.className = `h-11 flex flex-col items-center justify-center border text-xs font-display font-semibold transition ${
+          isSel
+            ? 'bg-ink dark:bg-zinc-100 text-white dark:text-ink border-ink dark:border-zinc-100'
+            : isToday
+              ? 'border-ink dark:border-zinc-300 bg-paper dark:bg-zinc-800 text-ink dark:text-zinc-100'
+              : 'border-lineGray dark:border-zinc-700 bg-white dark:bg-zinc-900 text-ink dark:text-zinc-200 hover:border-ink dark:hover:border-zinc-400'
+        }`;
+        cell.innerHTML = `
+          <span>${day}</span>
+          <div class="flex gap-0.5 mt-0.5 h-1.5">
+            ${hasClasses ? `<span class="w-1.5 h-1.5 rounded-full bg-accentYellow"></span>` : ''}
+            ${hasPersonal ? `<span class="w-1.5 h-1.5 rounded-full ${hasDeadline ? 'bg-accentRed' : (isSel ? 'bg-white dark:bg-ink' : 'bg-ink dark:bg-zinc-100')}"></span>` : ''}
+          </div>
+        `;
+        cell.addEventListener('click', () => {
+          state.selectedDate = d;
+          state.weekStart = getMonday(d);
+          closeModal('modal-month');
+          renderAll();
+        });
+        grid.appendChild(cell);
+      }
+    }
+
+    function openPersonalModal(item) {
+      const form = document.getElementById('form-personal');
+      form.reset();
+      const delBtn = document.getElementById('p-delete-btn');
+      if (item) {
+        document.getElementById('personal-modal-heading').innerHTML =
+          `<span class="w-2.5 h-2.5 rounded-full bg-accentRed"></span> Редактировать событие`;
+        document.getElementById('p-id').value = item.id;
+        document.getElementById('p-title').value = item.title;
+        document.getElementById('p-date').value = item.date;
+        document.getElementById('p-time').value = item.time || '';
+        document.getElementById('p-deadline').checked = !!item.isDeadline;
+        document.getElementById('p-note').value = item.note || '';
+        state.draftPersonalReminders = Array.isArray(item.reminders) ? [...item.reminders] : [];
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('personal-modal-heading').innerHTML =
+          `<span class="w-2.5 h-2.5 rounded-full bg-accentRed"></span> Новое событие`;
+        document.getElementById('p-id').value = '';
+        document.getElementById('p-date').value = toISO(state.selectedDate);
+        state.draftPersonalReminders = [];
+        delBtn.classList.add('hidden');
+      }
+      renderReminderWidgets('p', state.draftPersonalReminders);
+      openModal('modal-personal');
+    }
+
+    function openClassModal(cls) {
+      const form = document.getElementById('form-class');
+      form.reset();
+      const delBtn = document.getElementById('c-delete-btn');
+      if (cls) {
+        document.getElementById('class-modal-heading').innerHTML =
+          `<span class="w-2.5 h-2.5 rounded-full bg-accentYellow"></span> Редактировать пару`;
+        document.getElementById('c-id').value = cls.id;
+        document.getElementById('c-dow').value = String(cls.dow);
+        document.getElementById('c-week').value = cls.week || 'all';
+        document.getElementById('c-start').value = cls.start;
+        document.getElementById('c-end').value = cls.end;
+        document.getElementById('c-subject').value = cls.subject;
+        document.getElementById('c-room').value = cls.room || '';
+        document.getElementById('c-note').value = cls.note || '';
+        state.draftClassReminders = Array.isArray(cls.reminders) ? [...cls.reminders] : [];
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('class-modal-heading').innerHTML =
+          `<span class="w-2.5 h-2.5 rounded-full bg-accentYellow"></span> Новая пара`;
+        document.getElementById('c-id').value = '';
+        document.getElementById('c-dow').value = String(state.selectedDate.getDay());
+        document.getElementById('c-week').value = 'all';
+        document.getElementById('c-start').value = '09:45';
+        document.getElementById('c-end').value = '11:05';
+        state.draftClassReminders = ['За 10 мин'];
+        delBtn.classList.add('hidden');
+      }
+      renderReminderWidgets('c', state.draftClassReminders);
+      openModal('modal-class');
+    }
+
+    // Event Listeners
+    document.getElementById('btn-prev-week').addEventListener('click', () => {
+      state.weekStart.setDate(state.weekStart.getDate() - 7);
+      state.selectedDate.setDate(state.selectedDate.getDate() - 7);
+      renderAll();
+    });
+    document.getElementById('btn-next-week').addEventListener('click', () => {
+      state.weekStart.setDate(state.weekStart.getDate() + 7);
+      state.selectedDate.setDate(state.selectedDate.getDate() + 7);
+      renderAll();
+    });
+    document.getElementById('btn-jump-today').addEventListener('click', () => {
+      state.selectedDate = new Date();
+      state.weekStart = getMonday(new Date());
+      renderAll();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        renderTabs();
+        renderFeed();
+      });
+    });
+
+    document.getElementById('btn-open-month').addEventListener('click', () => {
+      state.monthCursor = new Date(state.selectedDate.getFullYear(), state.selectedDate.getMonth(), 1);
+      renderMonthGrid();
+      openModal('modal-month');
+    });
+    document.getElementById('btn-month-prev').addEventListener('click', () => {
+      state.monthCursor.setMonth(state.monthCursor.getMonth() - 1);
+      renderMonthGrid();
+    });
+    document.getElementById('btn-month-next').addEventListener('click', () => {
+      state.monthCursor.setMonth(state.monthCursor.getMonth() + 1);
+      renderMonthGrid();
+    });
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
+    document.getElementById('toggle-dark-theme').addEventListener('change', (e) => {
+      applyTheme(e.target.checked);
+    });
+
+    document.getElementById('btn-fab').addEventListener('click', () => openModal('modal-add-choice'));
+    document.getElementById('btn-choice-personal').addEventListener('click', () => {
+      closeModal('modal-add-choice');
+      openPersonalModal(null);
+    });
+    document.getElementById('btn-choice-class').addEventListener('click', () => {
+      closeModal('modal-add-choice');
+      openClassModal(null);
+    });
+
+    document.getElementById('p-add-custom-dt').addEventListener('click', () => {
+      const val = document.getElementById('p-custom-dt').value;
+      if (!val) return;
+      const formatted = formatCustomDT(val);
+      if (!state.draftPersonalReminders.includes(formatted)) {
+        state.draftPersonalReminders.push(formatted);
+        renderReminderWidgets('p', state.draftPersonalReminders);
+      }
+      document.getElementById('p-custom-dt').value = '';
+    });
+    document.getElementById('c-add-custom-dt').addEventListener('click', () => {
+      const val = document.getElementById('c-custom-dt').value;
+      if (!val) return;
+      const formatted = formatCustomDT(val);
+      if (!state.draftClassReminders.includes(formatted)) {
+        state.draftClassReminders.push(formatted);
+        renderReminderWidgets('c', state.draftClassReminders);
+      }
+      document.getElementById('c-custom-dt').value = '';
+    });
+
+    document.getElementById('form-personal').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('p-id').value;
+      const item = {
+        id: id || genId(),
+        title: document.getElementById('p-title').value.trim(),
+        date: document.getElementById('p-date').value,
+        time: document.getElementById('p-time').value,
+        isDeadline: document.getElementById('p-deadline').checked,
+        note: document.getElementById('p-note').value.trim(),
+        reminders: [...state.draftPersonalReminders]
+      };
+      if (id) {
+        const idx = state.data.personal.findIndex(x => x.id === id);
+        if (idx >= 0) state.data.personal[idx] = item;
+      } else {
+        state.data.personal.push(item);
+      }
+      saveData(state.data);
+      state.selectedDate = parseISO(item.date);
+      state.weekStart = getMonday(state.selectedDate);
+      closeModal('modal-personal');
+      renderAll();
+      showToast('Событие сохранено');
+    });
+
+    document.getElementById('p-delete-btn').addEventListener('click', () => {
+      const id = document.getElementById('p-id').value;
+      state.data.personal = state.data.personal.filter(x => x.id !== id);
+      saveData(state.data);
+      closeModal('modal-personal');
+      renderAll();
+      showToast('Событие удалено');
+    });
+
+    document.getElementById('form-class').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('c-id').value;
+      const cls = {
+        id: id || genId(),
+        dow: Number(document.getElementById('c-dow').value),
+        week: document.getElementById('c-week').value,
+        start: document.getElementById('c-start').value,
+        end: document.getElementById('c-end').value,
+        subject: document.getElementById('c-subject').value.trim(),
+        room: document.getElementById('c-room').value.trim(),
+        note: document.getElementById('c-note').value.trim(),
+        reminders: [...state.draftClassReminders]
+      };
+      if (id) {
+        const idx = state.data.classes.findIndex(x => x.id === id);
+        if (idx >= 0) state.data.classes[idx] = cls;
+      } else {
+        state.data.classes.push(cls);
+      }
+      saveData(state.data);
+      closeModal('modal-class');
+      renderAll();
+      showToast('Пара сохранена');
+    });
+
+    document.getElementById('c-delete-btn').addEventListener('click', () => {
+      const id = document.getElementById('c-id').value;
+      state.data.classes = state.data.classes.filter(x => x.id !== id);
+      saveData(state.data);
+      closeModal('modal-class');
+      renderAll();
+      showToast('Пара удалена');
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `calendar-backup-${toISO(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON скачан');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.classes) && Array.isArray(parsed.personal)) {
+            state.data = parsed;
+            saveData(state.data);
+            closeModal('modal-settings');
+            renderAll();
+            showToast('Данные импортированы');
+          } else {
+            showToast('Неверный формат файла');
+          }
+        } catch {
+          showToast('Ошибка чтения JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      state.data = getDefaultData();
+      saveData(state.data);
+      closeModal('modal-settings');
+      renderAll();
+      showToast('Расписание сброшено');
+    });
+
+    window.addEventListener('load', () => {
+      loadTheme();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
