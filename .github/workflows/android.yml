@@ -20,6 +20,7 @@ jobs:
       - run: npx cap add android
       - run: |
           mkdir -p assets
+          python3 -m pip install -q pillow
           python3 -c "from PIL import Image; im = Image.open('Gemini_Generated_Image_c3f4ebe6dd71cf50.jpeg').convert('RGBA'); im.save('assets/icon.png')"
       - run: npx @capacitor/assets generate --android --iconBackgroundColor '#f5f4f0' --iconBackgroundColorDark '#111111'
       - run: npx cap copy android
